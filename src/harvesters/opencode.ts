@@ -65,9 +65,7 @@ async function readJSON<T>(path: string): Promise<T> {
   return JSON.parse(raw) as T;
 }
 
-async function loadProjects(
-  storagePath: string,
-): Promise<Map<string, OpenCodeProject>> {
+async function loadProjects(storagePath: string): Promise<Map<string, OpenCodeProject>> {
   const projectDir = join(storagePath, 'project');
   if (!existsSync(projectDir)) return new Map();
 
@@ -115,9 +113,7 @@ async function loadSessionsAfter(
     for (const file of files) {
       if (!file.endsWith('.json')) continue;
       try {
-        const session = await readJSON<OpenCodeSession>(
-          join(projectSessionDir, file),
-        );
+        const session = await readJSON<OpenCodeSession>(join(projectSessionDir, file));
         if (session.time.updated > sinceMs) {
           sessions.push(session);
         }
@@ -229,10 +225,7 @@ export function createOpenCodeHarvester(
 
       const { main, subagent } = filterSubagents(rawSessions, subagentMode);
 
-      const sessionsToProcess =
-        subagentMode === 'skip'
-          ? main
-          : [...main, ...subagent];
+      const sessionsToProcess = subagentMode === 'skip' ? main : [...main, ...subagent];
 
       const subagentSessionIds = new Set(subagent.map((s) => s.id));
       const subagentByParent = new Map<string, OpenCodeSession[]>();
@@ -291,9 +284,7 @@ export function createOpenCodeHarvester(
             }
           }
           harvested.sort(
-            (a, b) =>
-              new Date(a.timestamp).getTime() -
-              new Date(b.timestamp).getTime(),
+            (a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime(),
           );
         }
 
@@ -308,10 +299,9 @@ export function createOpenCodeHarvester(
           startTime: msToISO(session.time.created),
           endTime: msToISO(session.time.updated),
           messages: harvested,
-          isSubagent:
-            subagentMode === 'flag' ? !!session.parentID : undefined,
+          isSubagent: subagentMode === 'flag' ? !!session.parentID : undefined,
           parentSessionId:
-            subagentMode === 'flag' ? session.parentID ?? undefined : undefined,
+            subagentMode === 'flag' ? (session.parentID ?? undefined) : undefined,
           tokenUsage:
             totalInput || totalOutput
               ? { input: totalInput, output: totalOutput }
@@ -320,8 +310,7 @@ export function createOpenCodeHarvester(
       }
 
       return results.sort(
-        (a, b) =>
-          new Date(a.startTime).getTime() - new Date(b.startTime).getTime(),
+        (a, b) => new Date(a.startTime).getTime() - new Date(b.startTime).getTime(),
       );
     },
   };

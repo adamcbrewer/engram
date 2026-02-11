@@ -42,9 +42,7 @@ export async function initConfig(): Promise<Config> {
 
 export async function loadConfig(): Promise<Config> {
   if (!existsSync(CONFIG_PATH)) {
-    throw new Error(
-      `Config not found at ${CONFIG_PATH}. Run "engram init" first.`,
-    );
+    throw new Error(`Config not found at ${CONFIG_PATH}. Run "engram init" first.`);
   }
 
   const raw = await readFile(CONFIG_PATH, 'utf-8');
@@ -54,8 +52,6 @@ export async function loadConfig(): Promise<Config> {
 
 export async function ensureInitialized(): Promise<void> {
   if (!existsSync(CONFIG_PATH)) {
-    throw new Error(
-      `engram not initialized. Run "engram init" first.`,
-    );
+    throw new Error(`engram not initialized. Run "engram init" first.`);
   }
 }

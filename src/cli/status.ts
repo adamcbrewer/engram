@@ -21,7 +21,9 @@ export const statusCommand = new Command('status')
     console.log(`  Data dir:  ${ENGRAM_DIR}`);
     console.log(`  Config:    ${CONFIG_PATH}`);
     console.log(`  Bookmark:  ${BOOKMARK_PATH}`);
-    console.log(`  Last run:  ${bookmark.lastRun === new Date(0).toISOString() ? chalk.dim('never') : bookmark.lastRun}`);
+    console.log(
+      `  Last run:  ${bookmark.lastRun === new Date(0).toISOString() ? chalk.dim('never') : bookmark.lastRun}`,
+    );
     console.log(`  Network:   ${config.network}`);
     console.log(`  Topic:     ${config.topicId ?? chalk.dim('not created')}`);
 
@@ -29,8 +31,7 @@ export const statusCommand = new Command('status')
 
     for (const [name, harvConfig] of Object.entries(config.harvesters)) {
       const enabled = harvConfig.enabled ? chalk.green('enabled') : chalk.dim('disabled');
-      const watermark =
-        bookmark.harvesters[name]?.highWatermark ?? chalk.dim('none');
+      const watermark = bookmark.harvesters[name]?.highWatermark ?? chalk.dim('none');
       const sessionCount = Object.keys(
         bookmark.harvesters[name]?.processedSessions ?? {},
       ).length;
@@ -38,7 +39,9 @@ export const statusCommand = new Command('status')
       let detected = '';
       if (name === 'opencode' && harvConfig.enabled) {
         const h = createOpenCodeHarvester(undefined, config.subagentMode);
-        detected = (await h.detect()) ? chalk.green(' (detected)') : chalk.yellow(' (not found)');
+        detected = (await h.detect())
+          ? chalk.green(' (detected)')
+          : chalk.yellow(' (not found)');
       }
 
       console.log(`  ${name}: ${enabled}${detected}`);

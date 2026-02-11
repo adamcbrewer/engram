@@ -69,9 +69,7 @@ describe('Bookmark', () => {
         },
       },
     };
-    expect(getHarvesterWatermark(bookmark, 'opencode')).toBe(
-      '2026-02-10T12:00:00Z',
-    );
+    expect(getHarvesterWatermark(bookmark, 'opencode')).toBe('2026-02-10T12:00:00Z');
   });
 
   it('advanceBookmark adds session and updates watermark', () => {
@@ -87,9 +85,7 @@ describe('Bookmark', () => {
     expect(updated.harvesters.opencode.processedSessions.ses_001).toBe(
       '2026-02-10T12:00:00Z',
     );
-    expect(updated.harvesters.opencode.highWatermark).toBe(
-      '2026-02-10T12:00:00Z',
-    );
+    expect(updated.harvesters.opencode.highWatermark).toBe('2026-02-10T12:00:00Z');
   });
 
   it('advanceBookmark only advances watermark forward', () => {
@@ -110,11 +106,7 @@ describe('Bookmark', () => {
       '2026-02-10T10:00:00Z',
     );
 
-    expect(updated.harvesters.opencode.highWatermark).toBe(
-      '2026-02-10T14:00:00Z',
-    );
-    expect(
-      updated.harvesters.opencode.processedSessions.ses_002,
-    ).toBeDefined();
+    expect(updated.harvesters.opencode.highWatermark).toBe('2026-02-10T14:00:00Z');
+    expect(updated.harvesters.opencode.processedSessions.ses_002).toBeDefined();
   });
 });

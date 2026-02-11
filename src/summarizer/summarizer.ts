@@ -33,10 +33,7 @@ const CHARS_PER_TOKEN_ESTIMATE = 4;
 const MAX_SESSION_CHARS = MAX_SESSION_TOKENS * CHARS_PER_TOKEN_ESTIMATE;
 
 function truncateSession(session: HarvestedSession): HarvestedSession {
-  const totalChars = session.messages.reduce(
-    (sum, m) => sum + m.content.length,
-    0,
-  );
+  const totalChars = session.messages.reduce((sum, m) => sum + m.content.length, 0);
 
   if (totalChars <= MAX_SESSION_CHARS) return session;
 

@@ -2,9 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { formatSessionsForPrompt, truncateSession } from './summarizer.js';
 import type { HarvestedSession } from '../types.js';
 
-const makeSession = (
-  overrides: Partial<HarvestedSession> = {},
-): HarvestedSession => ({
+const makeSession = (overrides: Partial<HarvestedSession> = {}): HarvestedSession => ({
   id: 'ses_001',
   tool: 'opencode',
   project: 'my-app',

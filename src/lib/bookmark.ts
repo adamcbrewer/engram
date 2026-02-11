@@ -8,9 +8,7 @@ const EMPTY_BOOKMARK: Bookmark = {
   harvesters: {},
 };
 
-export async function loadBookmark(
-  path: string = BOOKMARK_PATH,
-): Promise<Bookmark> {
+export async function loadBookmark(path: string = BOOKMARK_PATH): Promise<Bookmark> {
   if (!existsSync(path)) {
     return structuredClone(EMPTY_BOOKMARK);
   }
@@ -29,14 +27,8 @@ export async function saveBookmark(
   await rename(tmpPath, path);
 }
 
-export function getHarvesterWatermark(
-  bookmark: Bookmark,
-  harvesterName: string,
-): string {
-  return (
-    bookmark.harvesters[harvesterName]?.highWatermark ??
-    new Date(0).toISOString()
-  );
+export function getHarvesterWatermark(bookmark: Bookmark, harvesterName: string): string {
+  return bookmark.harvesters[harvesterName]?.highWatermark ?? new Date(0).toISOString();
 }
 
 export function advanceBookmark(

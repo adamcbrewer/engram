@@ -69,9 +69,7 @@ describe('OpenCode Harvester', () => {
     expect(sessions.find((s) => s.id === 'ses_sub001')).toBeUndefined();
 
     const main = sessions.find((s) => s.id === 'ses_test001')!;
-    const inlined = main.messages.find((m) =>
-      m.content.includes('[subagent]'),
-    );
+    const inlined = main.messages.find((m) => m.content.includes('[subagent]'));
     expect(inlined).toBeDefined();
   });
 

@@ -27,9 +27,7 @@ export const digestCommand = new Command('digest')
     const harvesters: Harvester[] = [];
 
     if (config.harvesters.opencode?.enabled) {
-      harvesters.push(
-        createOpenCodeHarvester(undefined, config.subagentMode),
-      );
+      harvesters.push(createOpenCodeHarvester(undefined, config.subagentMode));
     }
 
     if (harvesters.length === 0) {
@@ -47,17 +45,13 @@ export const digestCommand = new Command('digest')
       }
 
       const watermark = getHarvesterWatermark(bookmark, harvester.name);
-      console.log(
-        chalk.dim(`  ${harvester.name}: harvesting since ${watermark}`),
-      );
+      console.log(chalk.dim(`  ${harvester.name}: harvesting since ${watermark}`));
 
       const sessions = await harvester.harvest(watermark);
 
       const alreadyProcessed =
         bookmark.harvesters[harvester.name]?.processedSessions ?? {};
-      const newSessions = sessions.filter(
-        (s) => !alreadyProcessed[s.id],
-      );
+      const newSessions = sessions.filter((s) => !alreadyProcessed[s.id]);
 
       console.log(
         `  ${harvester.name}: ${chalk.bold(String(newSessions.length))} new session(s)`,
@@ -92,7 +86,9 @@ export const digestCommand = new Command('digest')
     const runTimestamp = new Date().toISOString();
 
     for (const [date, sessions] of grouped) {
-      console.log(chalk.dim(`\nSummarizing ${sessions.length} session(s) for ${date}...`));
+      console.log(
+        chalk.dim(`\nSummarizing ${sessions.length} session(s) for ${date}...`),
+      );
 
       const summary = await summarize(sessions, config);
 
@@ -106,7 +102,10 @@ export const digestCommand = new Command('digest')
         projects,
       });
 
-      console.log(chalk.green(`  Wrote to journal/${date}.md`), chalk.dim(`(${entry.hash.slice(0, 20)}...)`));
+      console.log(
+        chalk.green(`  Wrote to journal/${date}.md`),
+        chalk.dim(`(${entry.hash.slice(0, 20)}...)`),
+      );
     }
 
     let updatedBookmark = bookmark;

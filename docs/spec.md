@@ -19,6 +19,7 @@ The goal: you wake up, run one command, and get a brief of yesterday's work, ope
 AI coding agents are stateless between sessions. Existing memory solutions (CLAUDE.md, MEMORY.md, auto-memory) are project-scoped and mutable — they get compacted, overwritten, and lose context. There's no cross-project view of what you've been working on, no traceability, and no tamper-proofing.
 
 Meanwhile, the raw session data already exists:
+
 - Claude Code stores full transcripts as JSONL in `~/.claude/projects/`
 - OpenCode stores session/message JSON in `~/.local/share/opencode/storage/`
 
@@ -153,12 +154,14 @@ The bookmark tracks what has already been processed. This is what makes multiple
 ```
 
 **Behavior:**
+
 - Each run reads the bookmark, harvests only sessions with timestamps after the high watermark
 - If no new sessions -> exit with no commit, no journal append
 - On success -> bookmark advances to include newly processed sessions
 - Bookmark is updated **after** HCS commit succeeds (crash safety)
 
 **Edge cases:**
+
 - Machine off all evening -> next run catches yesterday's sessions. Journal entries are dated by session timestamp, not run time.
 - Run 5x per day -> each run appends only new material. Days with lots of activity get richer journal entries.
 - Crash mid-run -> bookmark hasn't advanced, next run reprocesses. Idempotent.
@@ -173,12 +176,12 @@ Read-only modules that extract session data from tool-specific storage formats.
 interface HarvestedSession {
   id: string;
   tool: 'claude-code' | 'opencode';
-  project: string;           // derived from path encoding
-  startTime: string;         // ISO timestamp
+  project: string; // derived from path encoding
+  startTime: string; // ISO timestamp
   endTime: string;
   messages: HarvestedMessage[];
-  isSubagent?: boolean;      // flagged if this is a subagent session
-  parentSessionId?: string;  // link to parent session if subagent
+  isSubagent?: boolean; // flagged if this is a subagent session
+  parentSessionId?: string; // link to parent session if subagent
   tokenUsage?: {
     input: number;
     output: number;
@@ -187,7 +190,7 @@ interface HarvestedSession {
 
 interface HarvestedMessage {
   role: 'user' | 'assistant';
-  content: string;           // text only, tool calls stripped/summarized
+  content: string; // text only, tool calls stripped/summarized
   timestamp: string;
 }
 ```
@@ -195,6 +198,7 @@ interface HarvestedMessage {
 **Source:** `~/.claude/projects/[encoded-path]/[session-uuid].jsonl`
 
 JSONL format — each line is a JSON object with `type`, `message`, `timestamp`. The harvester:
+
 - Scans all project directories for .jsonl files
 - Filters by modification time > bookmark highWatermark
 - Parses JSONL, extracts user/assistant messages
@@ -205,6 +209,7 @@ JSONL format — each line is a JSON object with `type`, `message`, `timestamp`.
 #### OpenCode Harvester
 
 **Source:** `~/.local/share/opencode/storage/`
+
 ```
 storage/
   project/{projectID}.json                   # project metadata (worktree path)
@@ -214,6 +219,7 @@ storage/
 ```
 
 The harvester:
+
 - Reads session JSONs, filters by `time.updated` > bookmark highWatermark
 - Resolves project name via `project/{projectID}.json`
 - For matching sessions, reads associated message files from `message/{sessionID}/`
@@ -307,13 +313,16 @@ Appends the summarized entry to the day's journal file.
 **Projects:** webapp-api
 
 ### What was done
+
 - Migrated session-based auth to JWT token verification
 - Updated all route handlers to use new middleware
 
 ### Decisions made
+
 - JWT over sessions: needed for stateless horizontal scaling
 
 ### Unfinished / blocked
+
 - Error handling for expired tokens — started but needs edge case testing
 
 ---
@@ -325,10 +334,12 @@ Appends the summarized entry to the day's journal file.
 **Projects:** payment-service
 
 ### What was done
+
 - Identified root cause of webhook failures: 3s timeout too aggressive
 - Increased to 10s with exponential backoff
 
 ### Notable
+
 - Found that the retry queue was silently dropping messages after 5 attempts
 
 ---
@@ -337,6 +348,7 @@ Appends the summarized entry to the day's journal file.
 Each append includes an HTML comment with metadata: run timestamp, HCS sequence number, and content hash. This ties the human-readable journal to the immutable HCS record.
 
 **Append behavior:**
+
 - If `journal/2026-02-10.md` doesn't exist -> create with `# 2026-02-10` header
 - If it exists -> append new entry with `---` separator
 - Multiple runs per day build up the file progressively
@@ -382,37 +394,45 @@ A continuously-maintained summary of recent work — the thing agents actually r
 
 ```markdown
 # Work Context
+
 _Last updated: 2026-02-10T13:00:00Z_
 
 ## Currently Active
 
 ### webapp-api
+
 - Migrating auth from sessions to JWT (in progress)
 - Remaining: error handling for expired tokens, integration tests
 - Last touched: 2026-02-10
 
 ### payment-service
+
 - Webhook reliability improvements (completed 2026-02-10)
 - Monitoring still needed for retry queue
 
 ## Recently Completed
+
 - payment-service: timeout fix deployed (2026-02-10)
 - webapp-api: database migration scripts (2026-02-08)
 
 ## Stale Threads (no activity >3 days)
+
 - docs-site: outline drafted 2026-02-05, not touched since
 
 ## Decisions Log (last 7 days)
+
 - webapp-api: JWT over sessions for stateless scaling (2026-02-10)
 - payment-service: exponential backoff for retries (2026-02-10)
 ```
 
 **Update strategy:**
+
 - Regenerated on each `digest` run (or on explicit `context` command)
 - Window: last 7 days of journal entries by default (configurable)
 - Also committed to HCS (same hash + commit pattern)
 
 **How agents consume this:**
+
 - Claude Code: add to CLAUDE.md or reference via instruction: "read ~/.engram/rolling-context.md for cross-project context"
 - OpenCode: symlink or copy into project workspace
 - Any tool: it's just a markdown file at a known path
@@ -463,6 +483,7 @@ npx engram cron remove             # remove them
 ```
 
 Alternatively, on macOS, a launchd plist that triggers on:
+
 - Schedule (every 2 hours)
 - Wake from sleep (catch sessions from before lid-close)
 
@@ -604,6 +625,7 @@ npx engram infra reset    # nuclear: wipe all data
 ```
 
 **Requirements:**
+
 - Docker Desktop with 4+ CPU cores, 8GB+ RAM allocated
 - ~5GB disk for the node containers
 - Ports: 50211 (consensus), 5551 (mirror), 8545 (JSON-RPC)
@@ -644,12 +666,14 @@ npx engram git sync       # commit + push to remote
 ```
 
 This would provide:
+
 - **Cross-machine sync** via git push/pull
 - **Secondary integrity** via git's own hash chain
 - **GitHub-hosted backup** of your entire work history
 - **Diffing** via standard git tools
 
 Git and HCS serve complementary roles:
+
 - HCS: immutable local notarization (can't rewrite even with --force)
 - Git: distributed sync + collaboration + backup (can rewrite, but that's detectable)
 
@@ -688,6 +712,7 @@ This lets agents actively query your work history rather than passively reading 
 ## 12. Implementation Phases
 
 ### Phase 1 — Core Pipeline (target: 1 week)
+
 - [ ] Project scaffolding (TypeScript, Commander CLI, pnpm, ESM)
 - [ ] Config + bookmark management
 - [ ] OpenCode harvester (JSON session/message/part parser)
@@ -698,6 +723,7 @@ This lets agents actively query your work history rather than passively reading 
 - [ ] Unit tests for harvester + bookmark logic
 
 ### Phase 2 — HCS Integration (target: 1 week)
+
 - [ ] Docker compose wrapper for local Hedera node
 - [ ] HCS client: create topic, submit message, query messages
 - [ ] Hash chain: SHA-256 content hash + prevHash linking
@@ -706,12 +732,14 @@ This lets agents actively query your work history rather than passively reading 
 - [ ] Graceful degradation when node is offline
 
 ### Phase 3 — Context + Automation (target: 1 week)
+
 - [ ] Rolling context generator
 - [ ] CLI: `context`, `digest --dry-run`
 - [ ] Cron installation helper (cron + launchd)
 - [ ] Integration test: full pipeline end-to-end
 
 ### Phase 4 — Polish + Portfolio (target: 1 week)
+
 - [ ] README with architecture diagrams
 - [ ] Demo script / recorded walkthrough
 - [ ] Error handling hardening
@@ -753,4 +781,4 @@ The PoC is successful if:
 
 ---
 
-*End of specification.*
+_End of specification._

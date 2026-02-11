@@ -35,6 +35,7 @@ bin/
 ## Data Directory
 
 All runtime data lives in `~/.engram/`:
+
 ```
 ~/.engram/
   config.json         # HCS topic ID, harvester config, summarizer settings
@@ -74,7 +75,7 @@ interface HarvestedSession {
   id: string;
   tool: string;
   project: string;
-  startTime: string;        // ISO 8601
+  startTime: string; // ISO 8601
   endTime: string;
   messages: HarvestedMessage[];
   isSubagent?: boolean;
@@ -86,6 +87,7 @@ interface HarvestedSession {
 ### Subagent Handling
 
 Configurable via `config.json` → `subagentMode`: `'flag' | 'inline' | 'skip'`
+
 - **flag:** harvest as separate session with `isSubagent: true`
 - **inline:** merge subagent messages into parent session
 - **skip:** ignore subagent sessions entirely
@@ -95,6 +97,7 @@ Configurable via `config.json` → `subagentMode`: `'flag' | 'inline' | 'skip'`
 ## Phase 1 — Core Pipeline (Current)
 
 ### What's Built
+
 - OpenCode harvester — reads from `~/.local/share/opencode/storage/`
 - Claude API summarizer — structured journal entries from raw sessions
 - Journal writer — append-only daily markdown
@@ -104,6 +107,7 @@ Configurable via `config.json` → `subagentMode`: `'flag' | 'inline' | 'skip'`
 ### OpenCode Storage Format
 
 The harvester reads a 3-level hierarchy:
+
 1. **Sessions:** `storage/session/{projectID}/{sessionID}.json` — metadata + timestamps
 2. **Messages:** `storage/message/{sessionID}/{messageID}.json` — metadata envelopes (no content)
 3. **Parts:** `storage/part/{messageID}/{partID}.json` — actual content
@@ -141,6 +145,7 @@ pnpm test -- --watch   # watch mode
 Tests use fixture data in `src/__fixtures__/` — sample OpenCode session/message/part JSONs.
 
 ### Not Yet Built (Future Phases)
+
 - HCS integration (Phase 2) — `src/hcs/` is stubbed
 - Rolling context generation (Phase 3)
 - Cron automation (Phase 3)
