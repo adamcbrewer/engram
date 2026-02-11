@@ -21,6 +21,7 @@ Pipeline: `harvest -> summarize -> journal -> HCS commit -> advance bookmark`
 
 ```
 src/
+  auth/             # OAuth (PKCE) + API key authentication
   cli/              # Commander command definitions
   harvesters/       # Pluggable harvester modules (one per AI tool)
   summarizer/       # Claude API summarization
@@ -39,12 +40,23 @@ All runtime data lives in `~/.engram/`:
 ```
 ~/.engram/
   config.json         # HCS topic ID, harvester config, summarizer settings
+  auth.json           # OAuth tokens (permissions 600, auto-refreshing)
   bookmark.json       # High-water marks per harvester (dedup state)
   journal/            # Daily markdown files (append-only)
     YYYY-MM-DD.md
   rolling-context.md  # Agent-consumable work state (Phase 3)
   snapshots/          # Content-addressed gzipped entry backups (Phase 2)
 ```
+
+~/.engram/
+config.json # HCS topic ID, harvester config, summarizer settings
+bookmark.json # High-water marks per harvester (dedup state)
+journal/ # Daily markdown files (append-only)
+YYYY-MM-DD.md
+rolling-context.md # Agent-consumable work state (Phase 3)
+snapshots/ # Content-addressed gzipped entry backups (Phase 2)
+
+````
 
 ## Conventions
 
@@ -64,7 +76,7 @@ interface Harvester {
   detect(): Promise<boolean>;
   harvest(since: string): Promise<HarvestedSession[]>;
 }
-```
+````
 
 Every AI tool harvester implements this. Adding a new tool = implementing this interface + registering in config.
 
@@ -98,11 +110,22 @@ Configurable via `config.json` → `subagentMode`: `'flag' | 'inline' | 'skip'`
 
 ### What's Built
 
+- OAuth authentication — PKCE flow against claude.ai, auto-refresh, token storage (600 perms)
+- API key fallback — via `ANTHROPIC_API_KEY` env var
 - OpenCode harvester — reads from `~/.local/share/opencode/storage/`
 - Claude API summarizer — structured journal entries from raw sessions
 - Journal writer — append-only daily markdown
 - Bookmark manager — atomic writes, crash-safe dedup
-- CLI: `init`, `digest`, `digest --dry-run`, `journal`, `status`
+- CLI: `init`, `digest`, `digest --dry-run`, `journal`, `status`, `auth login/status/logout`
+
+### Authentication
+
+Two methods, checked in order:
+
+1. **OAuth** — tokens in `~/.engram/auth.json`, created via `engram auth login`
+2. **API key** — `ANTHROPIC_API_KEY` env var
+
+OAuth uses the same PKCE flow as `opencode-anthropic-auth`. The client injects `Authorization: Bearer` headers and required beta flags for subscription-based API access. See `src/auth/` for implementation.
 
 ### OpenCode Storage Format
 

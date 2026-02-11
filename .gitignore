@@ -5,10 +5,11 @@ node_modules/
 dist/
 *.tsbuildinfo
 
-# Environment
+# Environment & secrets
 .env
 .env.*
 !.env.example
+auth.json
 
 # Logs
 *.log

@@ -5,6 +5,7 @@ import { ensureInitialized, loadConfig } from '../lib/config.js';
 import { loadBookmark } from '../lib/bookmark.js';
 import { createOpenCodeHarvester } from '../harvesters/opencode.js';
 import { ENGRAM_DIR, CONFIG_PATH, BOOKMARK_PATH } from '../lib/paths.js';
+import { detectAuthMethod } from '../auth/client.js';
 
 export const statusCommand = new Command('status')
   .description('Show engram state — last run, bookmark, harvesters')
@@ -50,4 +51,9 @@ export const statusCommand = new Command('status')
     }
 
     console.log(`\n  Subagent mode: ${config.subagentMode}`);
+
+    const authMethod = await detectAuthMethod();
+    console.log(
+      `  Auth:          ${authMethod === 'oauth' ? chalk.green('OAuth (subscription)') : authMethod === 'api-key' ? chalk.green('API key') : chalk.yellow('not configured')}`,
+    );
   });

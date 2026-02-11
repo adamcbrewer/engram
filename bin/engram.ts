@@ -5,6 +5,7 @@ import { initCommand } from '../src/cli/init.js';
 import { digestCommand } from '../src/cli/digest.js';
 import { journalCommand } from '../src/cli/journal.js';
 import { statusCommand } from '../src/cli/status.js';
+import { authCommand } from '../src/cli/auth.js';
 
 const program = new Command()
   .name('engram')
@@ -15,5 +16,6 @@ program.addCommand(initCommand);
 program.addCommand(digestCommand);
 program.addCommand(journalCommand);
 program.addCommand(statusCommand);
+program.addCommand(authCommand);
 
 program.parse();

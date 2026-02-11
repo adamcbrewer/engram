@@ -1,5 +1,5 @@
-import Anthropic from '@anthropic-ai/sdk';
 import type { HarvestedSession, Config } from '../types.js';
+import { createAnthropicClient } from '../auth/client.js';
 
 const SYSTEM_PROMPT = `You are a work journal assistant. You receive raw AI coding session transcripts from today and produce a concise, structured summary.
 
@@ -102,14 +102,7 @@ export async function summarize(
   sessions: HarvestedSession[],
   config: Config,
 ): Promise<string> {
-  const apiKey = process.env[config.summarizer.apiKeyEnv];
-  if (!apiKey) {
-    throw new Error(
-      `Missing API key. Set ${config.summarizer.apiKeyEnv} environment variable.`,
-    );
-  }
-
-  const client = new Anthropic({ apiKey });
+  const client = await createAnthropicClient(config);
   const userContent = formatSessionsForPrompt(sessions);
 
   const response = await client.messages.create({

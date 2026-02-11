@@ -29,7 +29,9 @@ Advance bookmark (no duplicates on next run)
 
 - Node.js 24.x
 - pnpm
-- An [Anthropic API key](https://console.anthropic.com/)
+- One of:
+  - A **Claude Pro/Max subscription** (free API usage via OAuth)
+  - An [Anthropic API key](https://console.anthropic.com/)
 
 ## Setup
 
@@ -39,12 +41,35 @@ git clone git@github.com:adamcbrewer/engram.git
 cd engram
 pnpm install
 
-# Set your Anthropic API key
-cp .env.example .env
-# Edit .env and add your key
-
 # Initialize engram
 pnpm dev init
+```
+
+### Authentication
+
+Choose one of two methods:
+
+**Option A: Claude Pro/Max subscription (recommended)**
+
+Uses your existing Anthropic subscription via OAuth — no API costs:
+
+```bash
+pnpm dev auth login
+```
+
+This opens a browser URL for Anthropic authorization. Paste the code back into the terminal. Tokens are stored in `~/.engram/auth.json` (file permissions `600`) and auto-refresh.
+
+**Option B: API key**
+
+```bash
+cp .env.example .env
+# Edit .env and add your ANTHROPIC_API_KEY
+```
+
+Check which method is active:
+
+```bash
+pnpm dev auth status
 ```
 
 This creates `~/.engram/` with:
@@ -124,13 +149,20 @@ Controls how sub-sessions (e.g. OpenCode `@explore`) are processed:
 - **`inline`** — merge subagent messages into the parent session
 - **`skip`** — ignore subagent sessions entirely
 
-### Environment variables
+### Authentication
 
-| Variable            | Required           | Description                      |
-| ------------------- | ------------------ | -------------------------------- |
-| `ANTHROPIC_API_KEY` | Yes (for `digest`) | Claude API key for summarization |
+| Method          | Setup                       | Cost                             |
+| --------------- | --------------------------- | -------------------------------- |
+| OAuth (Pro/Max) | `engram auth login`         | Free (uses subscription)         |
+| API key         | `ANTHROPIC_API_KEY` env var | Pay-per-use (~$0.01-0.05/digest) |
 
-The env var name is configurable via `config.json` -> `summarizer.apiKeyEnv`.
+OAuth is checked first. If no OAuth tokens are found, falls back to the API key env var.
+
+| Command                | Description                 |
+| ---------------------- | --------------------------- |
+| `pnpm dev auth login`  | Sign in with Claude Pro/Max |
+| `pnpm dev auth status` | Show current auth method    |
+| `pnpm dev auth logout` | Remove stored OAuth tokens  |
 
 ## Development
 
@@ -150,6 +182,7 @@ pnpm run format:check    # check formatting (CI)
 bin/
   engram.ts              # CLI entry point
 src/
+  auth/                  # OAuth + API key authentication
   cli/                   # Commander command definitions
   harvesters/            # Pluggable harvester modules
   summarizer/            # Claude API summarization
@@ -164,6 +197,7 @@ src/
 ```
 ~/.engram/
   config.json            # Settings
+  auth.json              # OAuth tokens (permissions: 600)
   bookmark.json          # Dedup state (high-water marks per harvester)
   journal/
     YYYY-MM-DD.md        # Daily journal (append-only)
