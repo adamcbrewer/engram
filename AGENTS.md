@@ -166,6 +166,18 @@ pnpm test -- --watch   # watch mode
 
 Tests use fixture data in `src/__fixtures__/` — sample OpenCode session/message/part JSONs.
 
+### OpenCode Skills
+
+Skills live in `.config/opencode/skill/` and provide guided workflows for common engram operations. Keep these in sync with CLI changes.
+
+| Skill            | Command                                  | Description                                            |
+| ---------------- | ---------------------------------------- | ------------------------------------------------------ |
+| `engram-digest`  | `pnpm dev digest [--dry-run]`            | Run the full harvest -> summarize -> journal pipeline  |
+| `engram-status`  | `pnpm dev status`                        | Show harvester state, bookmark watermarks, auth status |
+| `engram-journal` | `pnpm dev journal [--date <YYYY-MM-DD>]` | Read a daily journal entry (defaults to today)         |
+
+When CLI commands change (new flags, renamed commands, modified behavior), update both the skill `SKILL.md` files and this table.
+
 ### Not Yet Built (Future Phases)
 
 - Rolling context generation (Phase 2)
