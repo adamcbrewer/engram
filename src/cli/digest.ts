@@ -90,7 +90,7 @@ export const digestCommand = new Command('digest')
         chalk.dim(`\nSummarizing ${sessions.length} session(s) for ${date}...`),
       );
 
-      const summary = await summarize(sessions, config);
+      const { text: summary, usage } = await summarize(sessions, config);
 
       const tools = [...new Set(sessions.map((s) => s.tool))];
       const projects = [...new Set(sessions.map((s) => s.project))];
@@ -105,6 +105,9 @@ export const digestCommand = new Command('digest')
       console.log(
         chalk.green(`  Wrote to journal/${date}.md`),
         chalk.dim(`(${entry.hash.slice(0, 20)}...)`),
+        chalk.dim(
+          `[${usage.input.toLocaleString()}in + ${usage.output.toLocaleString()}out tokens]`,
+        ),
       );
     }
 

@@ -98,10 +98,15 @@ function formatSessionsForPrompt(sessions: HarvestedSession[]): string {
     .join('\n\n===\n\n');
 }
 
+export interface SummaryResult {
+  text: string;
+  usage: { input: number; output: number };
+}
+
 export async function summarize(
   sessions: HarvestedSession[],
   config: Config,
-): Promise<string> {
+): Promise<SummaryResult> {
   const client = await createAnthropicClient(config);
   const userContent = formatSessionsForPrompt(sessions);
 
@@ -122,7 +127,13 @@ export async function summarize(
     throw new Error('No text response from summarizer');
   }
 
-  return textBlock.text;
+  return {
+    text: textBlock.text,
+    usage: {
+      input: response.usage.input_tokens,
+      output: response.usage.output_tokens,
+    },
+  };
 }
 
 export { formatSessionsForPrompt, truncateSession };
