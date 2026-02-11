@@ -5,9 +5,9 @@
 
 ## What Is engram?
 
-A daily work journal with an immutable hashgraph backbone. It harvests coding session history from AI tools (OpenCode, Claude Code, etc.), summarizes them via Claude API, and commits each summary hash to a local Hedera Consensus Service (HCS) topic.
+A daily work journal that harvests coding session history from AI tools (OpenCode, Claude Code, etc.), summarizes them via Claude API, and maintains a content-hashed, append-only journal with git-backed integrity.
 
-Pipeline: `harvest -> summarize -> journal -> HCS commit -> advance bookmark`
+Pipeline: `harvest -> summarize -> journal -> advance bookmark`
 
 ## Project Setup
 
@@ -26,7 +26,6 @@ src/
   harvesters/       # Pluggable harvester modules (one per AI tool)
   summarizer/       # Claude API summarization
   journal/          # Journal file writer
-  hcs/              # HCS client (Phase 2 — stubbed)
   lib/              # Shared utilities (config, bookmark, hashing)
   types.ts          # Core interfaces and type definitions
 bin/
@@ -39,22 +38,22 @@ All runtime data lives in `~/.engram/`:
 
 ```
 ~/.engram/
-  config.json         # HCS topic ID, harvester config, summarizer settings
+  config.json         # Harvester config, summarizer settings
   auth.json           # OAuth tokens (permissions 600, auto-refreshing)
   bookmark.json       # High-water marks per harvester (dedup state)
   journal/            # Daily markdown files (append-only)
     YYYY-MM-DD.md
   rolling-context.md  # Agent-consumable work state (Phase 3)
-  snapshots/          # Content-addressed gzipped entry backups (Phase 2)
+  snapshots/          # Content-addressed gzipped entry backups
 ```
 
 ~/.engram/
-config.json # HCS topic ID, harvester config, summarizer settings
+config.json # Harvester config, summarizer settings
 bookmark.json # High-water marks per harvester (dedup state)
 journal/ # Daily markdown files (append-only)
 YYYY-MM-DD.md
-rolling-context.md # Agent-consumable work state (Phase 3)
-snapshots/ # Content-addressed gzipped entry backups (Phase 2)
+rolling-context.md # Agent-consumable work state (Phase 2)
+snapshots/ # Content-addressed gzipped entry backups
 
 ````
 
@@ -169,8 +168,7 @@ Tests use fixture data in `src/__fixtures__/` — sample OpenCode session/messag
 
 ### Not Yet Built (Future Phases)
 
-- HCS integration (Phase 2) — `src/hcs/` is stubbed
-- Rolling context generation (Phase 3)
-- Cron automation (Phase 3)
+- Rolling context generation (Phase 2)
+- Cron automation (Phase 2)
 - Claude Code harvester — interface exists, implementation deferred
-- MCP server (Phase 4)
+- MCP server (Phase 3)

@@ -6,7 +6,6 @@ import { CONFIG_PATH, ENGRAM_DIR, JOURNAL_DIR, SNAPSHOTS_DIR } from './paths.js'
 
 const DEFAULT_CONFIG: Config = {
   version: 1,
-  network: 'local',
   summarizer: {
     model: 'claude-sonnet-4-20250514',
     apiKeyEnv: 'ANTHROPIC_API_KEY',

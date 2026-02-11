@@ -25,9 +25,6 @@ export const statusCommand = new Command('status')
     console.log(
       `  Last run:  ${bookmark.lastRun === new Date(0).toISOString() ? chalk.dim('never') : bookmark.lastRun}`,
     );
-    console.log(`  Network:   ${config.network}`);
-    console.log(`  Topic:     ${config.topicId ?? chalk.dim('not created')}`);
-
     console.log(chalk.bold('\nHarvesters:'));
 
     for (const [name, harvConfig] of Object.entries(config.harvesters)) {

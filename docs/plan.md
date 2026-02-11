@@ -12,7 +12,6 @@
 | Primary harvester      | OpenCode                           | Most-used tool, real data available     |
 | Claude Code harvester  | Deferred                           | Pluggable interface allows adding later |
 | Subagent handling      | Configurable: flag / inline / skip | Default: `flag` — harvested but marked  |
-| HCS network            | Local-only for POC                 | Simple setup, no funding needed         |
 | Package manager        | pnpm                               | Faster, stricter deps                   |
 | Module system          | ESM                                | Modern, ecosystem direction             |
 | Data directory         | `~/.engram/`                       | Simple, single location                 |
@@ -93,45 +92,7 @@
 
 ---
 
-## Phase 2 — HCS Integration
-
-**Target:** 1 week
-**Goal:** Journal entries hash-committed to local HCS with verifiable chain.
-
-### Infrastructure
-
-- [ ] Docker compose wrapper for `@hashgraph/hedera-local`
-- [ ] `engram infra start/stop/status/reset`
-- [ ] Health check polling
-
-### HCS Client
-
-- [ ] `@hashgraph/sdk` integration
-- [ ] TopicCreateTransaction on `init`
-- [ ] TopicMessageSubmitTransaction on digest
-- [ ] TopicMessageQuery for verification
-
-### Hash Chain
-
-- [ ] SHA-256 content hash of journal entries
-- [ ] `prevHash` linking — stored in bookmark
-- [ ] Content-addressed snapshots in `~/.engram/snapshots/` (gzipped)
-
-### Verification & History
-
-- [ ] `engram verify` — hash comparison + chain integrity
-- [ ] `engram verify --date`
-- [ ] `engram history [--limit]`
-
-### Graceful Degradation
-
-- [ ] Node-down detection during digest
-- [ ] Pending commits tracked in bookmark
-- [ ] Auto-commit pending on next run with live node
-
----
-
-## Phase 3 — Context + Automation
+## Phase 2 — Context + Automation
 
 **Target:** 1 week
 **Goal:** Rolling context for agents, cron automation.
@@ -145,7 +106,7 @@
 
 ---
 
-## Phase 4 — Polish + Portfolio
+## Phase 3 — Polish + Portfolio
 
 **Target:** 1 week
 **Goal:** Production-ready, publishable.
@@ -154,7 +115,7 @@
 - [ ] Demo script / walkthrough
 - [ ] Error handling hardening
 - [ ] Claude Code harvester (if needed)
-- [ ] Git backend stub
+- [ ] Git backend (integrity + sync)
 - [ ] MCP server stub
 - [ ] npm publish setup
 

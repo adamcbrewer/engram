@@ -9,7 +9,7 @@ import { authCommand } from '../src/cli/auth.js';
 
 const program = new Command()
   .name('engram')
-  .description('Daily work journal with immutable hashgraph backbone')
+  .description('Daily work journal that harvests AI coding sessions and summarizes them')
   .version('0.2.0');
 
 program.addCommand(initCommand);

@@ -33,10 +33,6 @@ export const HarvesterConfigSchema = z.object({
 
 export const ConfigSchema = z.object({
   version: z.number(),
-  topicId: z.string().optional(),
-  network: z.enum(['local', 'testnet', 'mainnet']).default('local'),
-  operatorId: z.string().optional(),
-  operatorKey: z.string().optional(),
   summarizer: z.object({
     model: z.string().default('claude-sonnet-4-20250514'),
     apiKeyEnv: z.string().default('ANTHROPIC_API_KEY'),

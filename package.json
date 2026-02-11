@@ -1,7 +1,7 @@
 {
   "name": "engram",
   "version": "0.2.0",
-  "description": "Daily work journal with an immutable hashgraph backbone",
+  "description": "Daily work journal that harvests AI coding sessions and summarizes them",
   "type": "module",
   "bin": {
     "engram": "./dist/bin/engram.js"
@@ -18,8 +18,6 @@
   },
   "keywords": [
     "journal",
-    "hedera",
-    "hcs",
     "ai",
     "coding-sessions"
   ],

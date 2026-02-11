@@ -8,15 +8,15 @@
 
 ## 1. What Is This?
 
-engram is a **daily work journal with an immutable hashgraph backbone**. It harvests your coding session history from tools like Claude Code and OpenCode, summarizes them via Claude API, and commits each summary to a local Hedera Consensus Service (HCS) topic — giving you a tamper-proof, traceable record of everything you've worked on.
+engram is a **daily work journal** that harvests your coding session history from tools like Claude Code and OpenCode, summarizes them via Claude API, and maintains a content-hashed, append-only journal — giving you a traceable record of everything you've worked on.
 
-The goal: you wake up, run one command, and get a brief of yesterday's work, open threads, and what needs attention. Over time, the journal becomes a long-running memory that any AI agent can read.
+The goal: you wake up, run one command, and get a brief of yesterday's work, open threads, and what needs attention. Over time, the journal becomes a long-running memory that any AI agent can read. Git provides integrity verification and cross-machine sync.
 
 ---
 
 ## 2. Problem
 
-AI coding agents are stateless between sessions. Existing memory solutions (CLAUDE.md, MEMORY.md, auto-memory) are project-scoped and mutable — they get compacted, overwritten, and lose context. There's no cross-project view of what you've been working on, no traceability, and no tamper-proofing.
+AI coding agents are stateless between sessions. Existing memory solutions (CLAUDE.md, MEMORY.md, auto-memory) are project-scoped and mutable — they get compacted, overwritten, and lose context. There's no cross-project view of what you've been working on and no traceability.
 
 Meanwhile, the raw session data already exists:
 
@@ -33,7 +33,7 @@ A scheduled pipeline that:
 
 1. **Harvests** new session data from coding tools (read-only, bookmark-based)
 2. **Summarizes** via Claude API into structured journal entries
-3. **Commits** summary hashes to a local HCS topic (immutable receipt)
+3. **Writes** content-hashed entries to an append-only daily journal
 4. **Maintains** a rolling context file that any agent can consume
 
 ```
@@ -53,10 +53,7 @@ Read bookmark -> "what's new since last run?"
     |   Claude API: summarize delta
     |       |
     |       v
-    |   Append to journal/2026-02-10.md
-    |       |
-    |       v
-    |   Hash summary -> commit to HCS topic
+    |   Append to journal/2026-02-10.md (with content hash)
     |       |
     |       v
     |   Advance bookmark
@@ -107,19 +104,21 @@ Done
 |  +----------+-------------+                          |
 |             |  structured summary                    |
 |             v                                        |
-|  +------------------------+  +----------------------+|
-|  |  Journal Writer        |  |  HCS Committer       ||
-|  |  append to daily .md   |  |  hash -> topic msg   ||
-|  +----------+-------------+  +----------+-----------+|
-|             |                            |            |
-|             v                            v            |
-|  +------------------------+  +----------------------+|
-|  |  ~/.engram/            |  |  Hedera Local Node   ||
-|  |    journal/            |  |  (Docker)            ||
-|  |    rolling-context.md  |  |  :50211 / :5551      ||
-|  |    bookmark.json       |  |                      ||
-|  |    config.json         |  |                      ||
-|  +------------------------+  +----------------------+|
+|  +------------------------+                          |
+|  |  Journal Writer        |                          |
+|  |  append to daily .md   |                          |
+|  |  (content-hashed)      |                          |
+|  +----------+-------------+                          |
+|             |                                        |
+|             v                                        |
+|  +------------------------+                          |
+|  |  ~/.engram/            |                          |
+|  |    journal/            |                          |
+|  |    rolling-context.md  |                          |
+|  |    bookmark.json       |                          |
+|  |    config.json         |                          |
+|  |    snapshots/          |                          |
+|  +------------------------+                          |
 +------------------------------------------------------+
 ```
 
@@ -158,7 +157,7 @@ The bookmark tracks what has already been processed. This is what makes multiple
 - Each run reads the bookmark, harvests only sessions with timestamps after the high watermark
 - If no new sessions -> exit with no commit, no journal append
 - On success -> bookmark advances to include newly processed sessions
-- Bookmark is updated **after** HCS commit succeeds (crash safety)
+- Bookmark is updated **after** successful journal write (crash safety)
 
 **Edge cases:**
 
@@ -345,7 +344,7 @@ Appends the summarized entry to the day's journal file.
 ---
 ```
 
-Each append includes an HTML comment with metadata: run timestamp, HCS sequence number, and content hash. This ties the human-readable journal to the immutable HCS record.
+Each append includes an HTML comment with metadata: run timestamp and content hash. This enables local integrity verification.
 
 **Append behavior:**
 
@@ -354,33 +353,7 @@ Each append includes an HTML comment with metadata: run timestamp, HCS sequence 
 - Multiple runs per day build up the file progressively
 - File only grows within a day. Never modified after the day passes.
 
-### 5.5 HCS Committer
-
-Hashes the journal entry and submits to a local HCS topic.
-
-**What gets committed to HCS:**
-
-```json
-{
-  "v": 1,
-  "type": "digest",
-  "date": "2026-02-10",
-  "hash": "sha256:a1b2c3d4...",
-  "prevHash": "sha256:x9y8z7w6...",
-  "runTimestamp": "2026-02-10T13:00:00Z",
-  "sessionsProcessed": 3,
-  "tools": ["claude-code", "opencode"],
-  "projects": ["webapp-api", "payment-service"]
-}
-```
-
-**Note:** The journal content itself is NOT stored on HCS — only the hash and metadata. Content stays local in `~/.engram/journal/`. HCS provides the tamper-proof index.
-
-**Hash chain:** Each commit references the previous commit's hash (`prevHash`), creating a linked chain. If any historical journal entry is modified, the chain breaks and verification detects it.
-
-**Topic structure:** One HCS topic per engram installation. Created on `init`, topic ID stored in `config.json`.
-
-### 5.6 Rolling Context
+### 5.5 Rolling Context
 
 A continuously-maintained summary of recent work — the thing agents actually read.
 
@@ -429,7 +402,6 @@ _Last updated: 2026-02-10T13:00:00Z_
 
 - Regenerated on each `digest` run (or on explicit `context` command)
 - Window: last 7 days of journal entries by default (configurable)
-- Also committed to HCS (same hash + commit pattern)
 
 **How agents consume this:**
 
@@ -443,30 +415,27 @@ _Last updated: 2026-02-10T13:00:00Z_
 
 ```bash
 # Setup
-npx engram init                    # create HCS topic, bookmark, directory structure
-npx engram infra start             # start local Hedera node (Docker)
-npx engram infra stop              # stop node (preserves data)
-npx engram infra status            # check node health
+npx engram init                    # create bookmark, directory structure, config
 
 # Daily use
-npx engram digest                  # harvest + summarize + commit (incremental)
+npx engram digest                  # harvest + summarize + journal (incremental)
 npx engram digest --date 2026-02-09  # harvest for a specific date (backfill)
-npx engram digest --dry-run        # show what would be processed, don't commit
+npx engram digest --dry-run        # show what would be processed, don't write
 
 npx engram context                 # regenerate rolling-context.md
 npx engram context --days 14       # use a wider window
 
 # Inspection
-npx engram status                  # show bookmark state, last run, node health
-npx engram history                 # list all HCS commits
-npx engram history --limit 10      # last 10 commits
-npx engram verify                  # check all journal hashes vs HCS chain
-npx engram verify --date 2026-02-10  # verify specific day
+npx engram status                  # show bookmark state, last run, harvesters
 
 # Journal
 npx engram journal                 # print today's journal
 npx engram journal --date 2026-02-09
 npx engram journal --week          # this week's entries
+
+# Git integrity (future)
+npx engram git init                # git init the journal directory
+npx engram git sync                # commit + push to remote
 
 # Cron helper
 npx engram cron install            # install system cron entries
@@ -509,64 +478,13 @@ Alternatively, on macOS, a launchd plist that triggers on:
 
 ---
 
-## 7. Verification & Integrity
-
-### Hash Chain Verification
-
-```bash
-$ npx engram verify
-
-Verifying journal integrity against HCS topic 0.0.1234...
-
-  #12  2026-02-08  sha256:f1e2d3...  OK matches
-  #13  2026-02-09  sha256:a4b5c6...  OK matches
-  #14  2026-02-10  sha256:78d9e0...  OK matches
-  #15  2026-02-10  sha256:b1c2a3...  OK matches
-
-  Hash chain: OK intact (no gaps, all prevHash links valid)
-
-  4 commits verified. All clear.
-```
-
-### Detecting Tampering
-
-If someone (or something) edits a historical journal file:
-
-```bash
-$ npx engram verify
-
-  #12  2026-02-08  sha256:f1e2d3...  MISMATCH
-       Expected: sha256:f1e2d3...
-       Actual:   sha256:99aa88...
-       File has been modified since commit.
-
-  #13  2026-02-09  sha256:a4b5c6...  OK matches
-  ...
-
-  Hash chain: BROKEN at #12
-
-  WARNING: Journal file for 2026-02-08 does not match its HCS commit.
-  This could indicate tampering, corruption, or accidental editing.
-```
-
-### Gap Detection
-
-HCS sequence numbers are monotonic. If the topic has seq 12, 13, 15 (missing 14), verification flags it:
-
-```
-  Hash chain: gap detected — sequence 14 missing
-  Possible cause: commit failed mid-run. Run `engram digest` to attempt recovery.
-```
-
----
-
-## 8. Data Model
+## 7. Data Model
 
 ### Directory Structure
 
 ```
 ~/.engram/
-  config.json                # HCS topic ID, operator credentials, settings
+  config.json                # harvester config, summarizer settings
   bookmark.json              # harvester high-water marks
   cron.log                   # cron output log
   journal/
@@ -574,7 +492,7 @@ HCS sequence numbers are monotonic. If the topic has seq 12, 13, 15 (missing 14)
     2026-02-09.md
     2026-02-10.md
   rolling-context.md         # agent-consumable work state
-  snapshots/                 # content-addressed backup of each committed entry
+  snapshots/                 # content-addressed backup of each entry
     sha256-a1b2c3d4.gz
     sha256-c3d4e5f6.gz
 ```
@@ -584,10 +502,6 @@ HCS sequence numbers are monotonic. If the topic has seq 12, 13, 15 (missing 14)
 ```json
 {
   "version": 1,
-  "topicId": "0.0.1234",
-  "network": "local",
-  "operatorId": "0.0.2",
-  "operatorKey": "302e020100300506...",
   "summarizer": {
     "model": "claude-sonnet-4-20250514",
     "apiKeyEnv": "ANTHROPIC_API_KEY"
@@ -611,33 +525,11 @@ HCS sequence numbers are monotonic. If the topic has seq 12, 13, 15 (missing 14)
 
 ---
 
-## 9. Infrastructure
-
-### Local Hedera Node
-
-Managed by engram, wrapping `@hashgraph/hedera-local`:
-
-```bash
-npx engram infra start    # docker compose up
-npx engram infra stop     # docker compose down (preserves volumes)
-npx engram infra status   # health check
-npx engram infra reset    # nuclear: wipe all data
-```
-
-**Requirements:**
-
-- Docker Desktop with 4+ CPU cores, 8GB+ RAM allocated
-- ~5GB disk for the node containers
-- Ports: 50211 (consensus), 5551 (mirror), 8545 (JSON-RPC)
-
-**Note:** The local node must be running for `digest` and `verify` to work. If the node is down, the harvester + summarizer still runs but the HCS commit is queued and retried on next run when the node is available. This means cron can still generate journal entries even if Docker isn't running — they just won't have HCS backing until the node comes up.
-
-### Dependencies
+## 8. Dependencies
 
 ```json
 {
   "dependencies": {
-    "@hashgraph/sdk": "^2.x",
     "@anthropic-ai/sdk": "^0.x",
     "commander": "^12.x",
     "chalk": "^5.x",
@@ -652,11 +544,11 @@ npx engram infra reset    # nuclear: wipe all data
 }
 ```
 
-No vector DB. No embedding API. No external services beyond Docker + Anthropic API.
+No vector DB. No embedding API. No external services beyond the Anthropic API.
 
 ---
 
-## 10. Future: Git as Parallel Backend
+## 9. Future: Git Backend
 
 The journal directory (`~/.engram/journal/`) is inherently git-friendly — it's just markdown files that grow by append. A future addition:
 
@@ -665,23 +557,18 @@ npx engram git init       # git init the journal directory
 npx engram git sync       # commit + push to remote
 ```
 
-This would provide:
+This provides:
 
 - **Cross-machine sync** via git push/pull
-- **Secondary integrity** via git's own hash chain
+- **Integrity verification** via git's own hash chain
 - **GitHub-hosted backup** of your entire work history
 - **Diffing** via standard git tools
-
-Git and HCS serve complementary roles:
-
-- HCS: immutable local notarization (can't rewrite even with --force)
-- Git: distributed sync + collaboration + backup (can rewrite, but that's detectable)
 
 The adapter interface is designed so this is additive — the core pipeline doesn't change.
 
 ---
 
-## 11. Future: MCP Server
+## 10. Future: MCP Server
 
 For agents that support MCP, engram can expose tools:
 
@@ -696,10 +583,6 @@ For agents that support MCP, engram can expose tools:
       "name": "engram_journal",
       "description": "Read journal entries for a date range",
       "parameters": { "from": "string", "to": "string" }
-    },
-    {
-      "name": "engram_history",
-      "description": "Show HCS commit history"
     }
   ]
 }
@@ -709,7 +592,7 @@ This lets agents actively query your work history rather than passively reading 
 
 ---
 
-## 12. Implementation Phases
+## 11. Implementation Phases
 
 ### Phase 1 — Core Pipeline (target: 1 week)
 
@@ -722,34 +605,25 @@ This lets agents actively query your work history rather than passively reading 
 - [ ] Basic CLI: `init`, `digest`, `journal`, `status`
 - [ ] Unit tests for harvester + bookmark logic
 
-### Phase 2 — HCS Integration (target: 1 week)
-
-- [ ] Docker compose wrapper for local Hedera node
-- [ ] HCS client: create topic, submit message, query messages
-- [ ] Hash chain: SHA-256 content hash + prevHash linking
-- [ ] Snapshot storage (content-addressed, gzipped)
-- [ ] CLI: `infra start/stop/status`, `verify`, `history`
-- [ ] Graceful degradation when node is offline
-
-### Phase 3 — Context + Automation (target: 1 week)
+### Phase 2 — Context + Automation (target: 1 week)
 
 - [ ] Rolling context generator
 - [ ] CLI: `context`, `digest --dry-run`
 - [ ] Cron installation helper (cron + launchd)
 - [ ] Integration test: full pipeline end-to-end
 
-### Phase 4 — Polish + Portfolio (target: 1 week)
+### Phase 3 — Polish + Portfolio (target: 1 week)
 
 - [ ] README with architecture diagrams
 - [ ] Demo script / recorded walkthrough
 - [ ] Error handling hardening
-- [ ] Git backend stub (future-proofing)
+- [ ] Git backend (integrity + sync)
 - [ ] MCP server stub
 - [ ] npm publish setup
 
 ---
 
-## 13. Open Questions
+## 12. Open Questions
 
 1. **Summarizer prompt tuning.** The structured format in SS5.3 is a starting point. May need iteration based on real session data. Some sessions are 5 minutes of "fix a typo," others are 3-hour deep dives. The prompt needs to handle both gracefully.
 
@@ -767,17 +641,15 @@ This lets agents actively query your work history rather than passively reading 
 
 ---
 
-## 14. Success Criteria
+## 13. Success Criteria
 
 The PoC is successful if:
 
 - [ ] Running `engram digest` produces a useful daily journal from real OpenCode sessions
 - [ ] Multiple runs per day append without duplicates
-- [ ] HCS commits create a verifiable chain of journal entries
-- [ ] `engram verify` detects when a journal file has been tampered with
+- [ ] Journal entries include content hashes for integrity verification
 - [ ] `rolling-context.md` gives a useful "state of the world" across projects
 - [ ] The whole thing runs from cron without intervention
-- [ ] The portfolio repo demonstrates real hashgraph integration, not just a wrapper
 
 ---
 
