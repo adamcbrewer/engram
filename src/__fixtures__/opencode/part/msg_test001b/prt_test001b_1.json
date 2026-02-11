@@ -1,0 +1,5 @@
+{
+  "id": "prt_test001b_1",
+  "type": "text",
+  "text": "I'll refactor the auth middleware to use JWT tokens."
+}

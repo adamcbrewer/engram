@@ -1,0 +1,12 @@
+{
+  "id": "prt_test001b_2",
+  "type": "tool",
+  "tool": "edit",
+  "callID": "call_001",
+  "state": {
+    "status": "completed",
+    "title": "src/middleware/auth.ts",
+    "input": { "filePath": "src/middleware/auth.ts" },
+    "output": "File edited successfully"
+  }
+}

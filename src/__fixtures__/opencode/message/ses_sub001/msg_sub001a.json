@@ -1,0 +1,8 @@
+{
+  "id": "msg_sub001a",
+  "sessionID": "ses_sub001",
+  "role": "assistant",
+  "time": { "created": 1707572010000, "completed": 1707572020000 },
+  "modelID": "claude-sonnet-4-20250514",
+  "tokens": { "input": 100, "output": 50 }
+}

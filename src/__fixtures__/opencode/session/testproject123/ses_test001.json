@@ -1,0 +1,17 @@
+{
+  "id": "ses_test001",
+  "slug": "bright-falcon",
+  "version": "1.1.49",
+  "projectID": "testproject123",
+  "directory": "/home/user/projects/my-webapp",
+  "title": "Auth middleware refactor",
+  "time": {
+    "created": 1707570000000,
+    "updated": 1707576000000
+  },
+  "summary": {
+    "additions": 120,
+    "deletions": 45,
+    "files": 3
+  }
+}

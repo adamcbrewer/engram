@@ -1,0 +1,5 @@
+{
+  "id": "prt_test001a_1",
+  "type": "text",
+  "text": "Refactor the auth middleware to use JWT instead of sessions"
+}

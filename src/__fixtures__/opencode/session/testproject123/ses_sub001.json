@@ -1,0 +1,13 @@
+{
+  "id": "ses_sub001",
+  "slug": "quick-explorer",
+  "version": "1.1.49",
+  "projectID": "testproject123",
+  "directory": "/home/user/projects/my-webapp",
+  "title": "Explore auth patterns",
+  "parentID": "ses_test001",
+  "time": {
+    "created": 1707572000000,
+    "updated": 1707573000000
+  }
+}

@@ -1,0 +1,148 @@
+# engram — Agent Context
+
+> This file provides context for AI coding agents working on this project.
+> Updated per-phase as implementation progresses.
+
+## What Is engram?
+
+A daily work journal with an immutable hashgraph backbone. It harvests coding session history from AI tools (OpenCode, Claude Code, etc.), summarizes them via Claude API, and commits each summary hash to a local Hedera Consensus Service (HCS) topic.
+
+Pipeline: `harvest -> summarize -> journal -> HCS commit -> advance bookmark`
+
+## Project Setup
+
+- **Runtime:** Node.js 24.x, TypeScript 5.x, ESM (`"type": "module"`)
+- **Package manager:** pnpm
+- **Test runner:** Vitest
+- **CLI framework:** Commander
+- **Dev runner:** tsx
+
+## Directory Structure
+
+```
+src/
+  cli/              # Commander command definitions
+  harvesters/       # Pluggable harvester modules (one per AI tool)
+  summarizer/       # Claude API summarization
+  journal/          # Journal file writer
+  hcs/              # HCS client (Phase 2 — stubbed)
+  lib/              # Shared utilities (config, bookmark, hashing)
+  types.ts          # Core interfaces and type definitions
+bin/
+  engram.ts         # CLI entry point
+```
+
+## Data Directory
+
+All runtime data lives in `~/.engram/`:
+```
+~/.engram/
+  config.json         # HCS topic ID, harvester config, summarizer settings
+  bookmark.json       # High-water marks per harvester (dedup state)
+  journal/            # Daily markdown files (append-only)
+    YYYY-MM-DD.md
+  rolling-context.md  # Agent-consumable work state (Phase 3)
+  snapshots/          # Content-addressed gzipped entry backups (Phase 2)
+```
+
+## Conventions
+
+- **No comments** unless code clarity is insufficient or explaining non-standard solutions
+- **PascalCase** for components/classes, **camelCase** for utils/hooks/files
+- **Strict typing** — no implicit `any` unless type cannot be reasonably inferred
+- Follow existing patterns in similar files before creating new ones
+- Error handling style: match what's already in the codebase
+
+## Key Interfaces
+
+### Harvester (pluggable)
+
+```typescript
+interface Harvester {
+  name: string;
+  detect(): Promise<boolean>;
+  harvest(since: string): Promise<HarvestedSession[]>;
+}
+```
+
+Every AI tool harvester implements this. Adding a new tool = implementing this interface + registering in config.
+
+### HarvestedSession
+
+```typescript
+interface HarvestedSession {
+  id: string;
+  tool: string;
+  project: string;
+  startTime: string;        // ISO 8601
+  endTime: string;
+  messages: HarvestedMessage[];
+  isSubagent?: boolean;
+  parentSessionId?: string;
+  tokenUsage?: { input: number; output: number };
+}
+```
+
+### Subagent Handling
+
+Configurable via `config.json` → `subagentMode`: `'flag' | 'inline' | 'skip'`
+- **flag:** harvest as separate session with `isSubagent: true`
+- **inline:** merge subagent messages into parent session
+- **skip:** ignore subagent sessions entirely
+
+---
+
+## Phase 1 — Core Pipeline (Current)
+
+### What's Built
+- OpenCode harvester — reads from `~/.local/share/opencode/storage/`
+- Claude API summarizer — structured journal entries from raw sessions
+- Journal writer — append-only daily markdown
+- Bookmark manager — atomic writes, crash-safe dedup
+- CLI: `init`, `digest`, `digest --dry-run`, `journal`, `status`
+
+### OpenCode Storage Format
+
+The harvester reads a 3-level hierarchy:
+1. **Sessions:** `storage/session/{projectID}/{sessionID}.json` — metadata + timestamps
+2. **Messages:** `storage/message/{sessionID}/{messageID}.json` — metadata envelopes (no content)
+3. **Parts:** `storage/part/{messageID}/{partID}.json` — actual content
+
+Part types to harvest: `text`, `tool`
+Part types to skip: `step-start`, `step-finish`, `reasoning`, `file`, `patch`
+
+Project names resolved via `storage/project/{projectID}.json` → `worktree` field.
+
+Timestamps are **Unix milliseconds** everywhere in OpenCode.
+
+### Bookmark Schema
+
+```json
+{
+  "lastRun": "ISO 8601",
+  "harvesters": {
+    "opencode": {
+      "processedSessions": { "sessionId": "ISO timestamp" },
+      "highWatermark": "ISO timestamp"
+    }
+  }
+}
+```
+
+Updated **after** successful journal write. Atomic write via temp file + rename.
+
+### How to Test
+
+```bash
+pnpm test              # run all tests
+pnpm test -- --watch   # watch mode
+```
+
+Tests use fixture data in `src/__fixtures__/` — sample OpenCode session/message/part JSONs.
+
+### Not Yet Built (Future Phases)
+- HCS integration (Phase 2) — `src/hcs/` is stubbed
+- Rolling context generation (Phase 3)
+- Cron automation (Phase 3)
+- Claude Code harvester — interface exists, implementation deferred
+- MCP server (Phase 4)

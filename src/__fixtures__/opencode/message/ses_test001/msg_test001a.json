@@ -1,0 +1,7 @@
+{
+  "id": "msg_test001a",
+  "sessionID": "ses_test001",
+  "role": "user",
+  "time": { "created": 1707570000000 },
+  "model": { "providerID": "anthropic", "modelID": "claude-sonnet-4-20250514" }
+}

@@ -1,0 +1,10 @@
+{
+  "id": "testproject123",
+  "worktree": "/home/user/projects/my-webapp",
+  "vcs": "git",
+  "sandboxes": [],
+  "time": {
+    "created": 1707500000000,
+    "updated": 1707600000000
+  }
+}
